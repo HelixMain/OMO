@@ -1,5 +1,6 @@
 import { canonicalJson, cardHash } from "./business-md";
 import { emitCardMd, actingHash, ACTING_KEYS } from "./card-md";
+import { resolveCardIds } from "./card-input";
 import { parseCardMd, verifyCardMd } from "./card-md-parse";
 import { importBrandBook } from "./brandbook-adapter";
 import { importDraftMarkdown } from "./draft-import";
@@ -9,7 +10,7 @@ import {
   type SandboxRuntimeConfig,
 } from "./openshell-policy";
 
-export { canonicalJson, cardHash, emitCardMd, actingHash, ACTING_KEYS, parseCardMd, verifyCardMd };
+export { canonicalJson, cardHash, emitCardMd, actingHash, ACTING_KEYS, parseCardMd, verifyCardMd, resolveCardIds };
 export { importBrandBook } from "./brandbook-adapter";
 export type { BrandBookImportOptions } from "./brandbook-adapter";
 export { importDraftMarkdown } from "./draft-import";
@@ -130,6 +131,7 @@ function prov(card: any, path: string): string {
 }
 
 export function compilePolicySeed(card: any, now = new Date().toISOString()): PolicySeed {
+  card = resolveCardIds(card);
   const rules: PolicyRule[] = (card.policies ?? []).map((p: any) => {
     const { risk, verdict } = riskForTopic(p.topic ?? "");
     return {
@@ -158,6 +160,7 @@ const CHANNEL_TOOLS: Record<string, { tool: string; reason: string }[]> = {
 };
 
 export function compileToolAllowlist(card: any): ToolAllowlist {
+  card = resolveCardIds(card);
   const tools: { tool: string; reason: string }[] = [
     { tool: "kb.search", reason: "answer from approved knowledge base" },
     { tool: "customer.lookup", reason: "read-only customer retrieval" },
@@ -179,6 +182,7 @@ export function compileToolAllowlist(card: any): ToolAllowlist {
 }
 
 export function compileRagManifest(card: any): RagManifest {
+  card = resolveCardIds(card);
   return {
     card_id: card.id,
     corpora: (card.knowledge ?? []).map((k: any) => ({
@@ -195,6 +199,7 @@ export function dnaFieldsUsed(card: any): string[] {
 }
 
 export function compileSystemPrompt(card: any): string {
+  card = resolveCardIds(card);
   const id = card.identity ?? {};
   const voice = card.voice ?? {};
   const ops = card.operations ?? {};
@@ -367,6 +372,7 @@ export function compileCard(
   changelog: string[] = [],
   runtime: SandboxRuntimeConfig | null = null
 ): CompiledOutputs {
+  card = resolveCardIds(card);
   return {
     cardMd: emitCardMd(card, changelog),
     systemPrompt: compileSystemPrompt(card),

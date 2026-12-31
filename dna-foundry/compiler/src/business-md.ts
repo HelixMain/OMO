@@ -45,25 +45,11 @@ function prune(v: any): any {
   return v;
 }
 
-/** JSON string with Python ensure_ascii semantics. Built without escapes:
- *  take JSON's own inner encoding, then rewrite every non-ASCII char. */
+/** JSON string with Python ensure_ascii=False semantics: non-ASCII stays
+ *  literal, matching the canonical-v4 record_hash. Built without \u escapes:
+ *  take JSON's own inner encoding. */
 function canonStr(s: string): string {
-  const inner = JSON.stringify(s).slice(1, -1);
-  let out = "";
-  for (const ch of inner) {
-    const cp = ch.codePointAt(0) as number;
-    if (cp < 128) {
-      out += ch;
-    } else if (cp < 65536) {
-      out += "\\u" + cp.toString(16).padStart(4, "0");
-    } else {
-      const w = cp - 65536;
-      const hi = 55296 + (w >> 10);
-      const lo = 56320 + (w & 1023);
-      out += "\\u" + hi.toString(16).padStart(4, "0") + "\\u" + lo.toString(16).padStart(4, "0");
-    }
-  }
-  return '"' + out + '"';
+  return JSON.stringify(s);
 }
 
 /** SHA-256 hex of the canonical JSON, excluding the card's own `hash`

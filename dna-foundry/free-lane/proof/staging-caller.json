@@ -1,0 +1,34 @@
+{
+  "staging_port": 8030,
+  "lane_port": 8022,
+  "staging_health": {
+    "status": "ok",
+    "service": "staging-caller",
+    "bind": "127.0.0.1",
+    "language": "en-US",
+    "lane": "http://127.0.0.1:8022",
+    "webrtc": true,
+    "page": true,
+    "silero_model": true,
+    "silero_bytes": 2204103
+  },
+  "page_bytes": 1544,
+  "page_has_rtc": true,
+  "rtc_sha256": "9a2dc0e661623c5733352aeaa3b034cf6de64d530c863b03befdecbf3cc585ae",
+  "rtc_has_reconnect": true,
+  "lane_language": "en-US",
+  "lane_tool": "card_slice",
+  "lane_model_calls": 0,
+  "hold_kind": "language",
+  "hold_language": "en-US",
+  "ollama_has_qwen": true,
+  "spend_usd": 0,
+  "router_chosen": "ollama",
+  "router_trace": [
+    "kilo:unconfigured",
+    "ovh:unconfigured",
+    "nemotron:unconfigured",
+    "ollama:selected"
+  ],
+  "router_spend_usd": 0
+}

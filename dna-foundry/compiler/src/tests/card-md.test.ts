@@ -2,7 +2,8 @@
  * CARD.md (business-card/0.2) round-trip tests. Run: npm test
  *
  * PY_HASH / PY_ACTING_HASH were computed by the Python swarm's own
- * canonicalizer (json.dumps(sort_keys=True, separators=(",",":")), ensure_ascii).
+ * canonicalizer (json.dumps(sort_keys=True, separators=(",",":")), ensure_ascii=False),
+ * matching canonical-v4's literal-unicode record_hash convention.
  * If the cross-language tests pass, the TS compiler and the Python
  * extractor agree byte-for-byte on both hashes.
  */
@@ -12,8 +13,8 @@ const { canonicalJson, cardHash } = require("../business-md");
 const { emitCardMd, actingHash } = require("../card-md");
 const { parseCardMd, verifyCardMd } = require("../card-md-parse");
 
-const PY_HASH = "a7cb34fd3facdbecbe5acbd8fc5b5959f321ad4117ec986b1e1532f942881f49";
-const PY_ACTING_HASH = "954dcc013927581e98f5313e8fb4895c0852808204dafc129d39dbdeb6e1899f";
+const PY_HASH = "746cfa22ccaa829b9961852d39cad7c1085f5724652e5ecff516a06ea5944192";
+const PY_ACTING_HASH = "edae95f333e2274fe633770b775c6b1562b2cc2931e9641a04f39ca7a8668601";
 
 const CARD = {
   id: "dna_test0001",
@@ -80,7 +81,7 @@ const CARD = {
       extractor_agent: "extractor:website",
     },
   },
-  acting_hash: "954dcc013927581e98f5313e8fb4895c0852808204dafc129d39dbdeb6e1899f",
+  acting_hash: "edae95f333e2274fe633770b775c6b1562b2cc2931e9641a04f39ca7a8668601",
 };
 
 const CHANGELOG = ["**v1** (2026-10-01T00:00:00Z): initial extraction — 12 findings"];

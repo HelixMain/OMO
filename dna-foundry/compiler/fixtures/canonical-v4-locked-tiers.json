@@ -1,0 +1,39 @@
+{
+  "format": "canonical-v4-locked-tiers/1",
+  "source": "canonical-v4.json",
+  "tiers": [
+    {
+      "name": "Lean",
+      "monthly": 299,
+      "setup": 750,
+      "voice_minutes": 500,
+      "status": "LOCKED",
+      "on_card": true
+    },
+    {
+      "name": "Assistant",
+      "monthly": 500,
+      "setup": 1000,
+      "voice_minutes": 1000,
+      "status": "LOCKED",
+      "on_card": true
+    },
+    {
+      "name": "Full",
+      "monthly": 1500,
+      "setup": 1500,
+      "voice_minutes": 2000,
+      "status": "LOCKED",
+      "on_card": true
+    },
+    {
+      "name": "Elite",
+      "monthly": null,
+      "setup": null,
+      "voice_minutes": null,
+      "status": "CUSTOM",
+      "on_card": false,
+      "billing": "contact-us"
+    }
+  ]
+}

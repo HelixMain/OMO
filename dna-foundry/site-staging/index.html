@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta name="robots" content="noindex">
+  <title>NostLink — a card the voice can read</title>
+  <meta name="description" content="NostLink writes a business into one signed card. The voice agent answers from that card. Unusual requests stay held for the owner.">
+  <meta property="og:title" content="NostLink — a card the voice can read">
+  <meta property="og:description" content="A signed business card, then a voice that reads only that card.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/static/apple-touch-icon.svg">
+  <script src="/static/directory-host.js"></script>
+  <script src="/static/og-url.js" data-path="/"></script>
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="NostLink">
+  <meta name="twitter:description" content="A signed business card, then a voice that reads only that card.">
+  <meta name="theme-color" content="#0B2E35">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.svg">
+  <link rel="stylesheet" href="/nostlink.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="hdr" id="hdr">
+    <div class="hdr-in">
+      <a class="brand" href="/" aria-label="NostLink home">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="10" cy="16" r="3.2" fill="#F7F3EA"/><circle cx="22" cy="16" r="3.2" fill="#F7F3EA"/><path d="M13.2 16h5.6" stroke="#FF5A3C" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span class="brand-name">NostLink</span>
+      </a>
+      <nav class="nav-desktop" aria-label="Main">
+        <a href="/directory/">Directory</a>
+        <a href="/for-business/">For business</a>
+        <a href="#how">How it works</a>
+        <a href="#pricing">Pricing</a>
+      </nav>
+      <a class="btn btn-quiet nav-cta" href="#login">Open a card</a>
+      <button id="burger" class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
+    </div>
+    <div id="mobile-menu" class="mobile-menu">
+      <a href="/directory/">Directory</a>
+      <a href="/for-business/">For business</a>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#login">Open a card</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="wrap hero">
+      <div>
+        <p class="kicker">Staging preview</p>
+        <h1>A card the voice can read.</h1>
+        <p class="lede">NostLink writes a business into one signed card. The agent answers from that card. Anything unusual stays held until the owner approves it.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/directory/">Open the directory</a>
+          <a class="btn btn-ink" href="/for-business/">For a business owner</a>
+        </div>
+        <p class="note">No customer list is published here. The directory shows only cards that are actually on file.</p>
+      </div>
+      <article class="specimen" aria-label="Example of a card file">
+        <header><span>Example only</span><span>not a customer</span></header>
+        <pre>format: business-card/0.1
+status: example
+name: left blank on purpose
+
+The voice may say only what this file confirms.
+Price, phone, and email stay out until the owner puts them in.</pre>
+      </article>
+    </section>
+    <section class="band" id="how">
+      <div class="wrap split">
+        <h2>Three steps that already exist.</h2>
+        <ol class="steps">
+          <li><span>01</span><div><strong>Write the card</strong> Hours, services, and policies go into one file. If a field is unknown, it stays empty.</div></li>
+          <li><span>02</span><div><strong>Read it aloud</strong> The voice agent uses that file. It does not invent a price or a phone number.</div></li>
+          <li><span>03</span><div><strong>Hold the odd cases</strong> A refund, a complaint, or a custom request waits for the owner.</div></li>
+        </ol>
+      </div>
+    </section>
+    <section class="sec wrap" id="what">
+      <h2>What is on the card.</h2>
+      <p class="lede">These are the pieces the product is built around. Nothing here is a customer count.</p>
+      <dl class="facts">
+        <div><dt>Business card</dt><dd>One signed record. The directory and the voice both read it.</dd></div>
+        <div><dt>Voice</dt><dd>Answers in English from the card. Other languages stay closed unless an owner asks.</dd></div>
+        <div><dt>QR</dt><dd>A code can open the card. A live door still needs an owner-approved destination.</dd></div>
+        <div><dt>Directory</dt><dd>A public page for a card that has been listed. Listing is a separate step from approval.</dd></div>
+      </dl>
+    </section>
+    <section class="sec wrap" id="pricing">
+      <h2>Plans on the locked card.</h2>
+      <p class="lede">Owner-locked terms dated 2026-12-29. Internal staging only.</p>
+      <table class="tiers">
+        <thead><tr><th>Plan</th><th>Monthly</th><th>Setup</th><th>Voice minutes</th></tr></thead>
+        <tbody>
+          <tr><td>Base</td><td>$100</td><td>$100</td><td>250 / month</td></tr>
+          <tr><td>Social</td><td>$299</td><td>$299</td><td>500 / month</td></tr>
+          <tr><td>Avatar/Growth</td><td>$500</td><td>$500</td><td>1,000 / month</td></tr>
+          <tr><td>Business</td><td>$1,500</td><td>$500</td><td>2,000 / month</td></tr>
+          <tr><td>Enterprise</td><td>Custom</td><td>Custom</td><td>Custom</td></tr>
+        </tbody>
+      </table>
+      <p class="note">AutoPay is 5% off monthly: $95 / $284.05 / $475 / $1,425. First and grandfathered clients get free onboarding (setup waived). Voice overage 25/20/15/12 cents/min by tier; human overage $1.50/min. Billing is not switched on from this preview.</p>
+    </section>
+    <section class="sec wrap" id="login">
+      <h2>Open a card</h2>
+      <p class="lede">This preview does not create an account. The form stays on this page and explains that.</p>
+      <form class="auth" id="register-form" action="#login" method="get">
+        <label for="rg-name">Business name</label>
+        <input id="rg-name" name="business" type="text" maxlength="120" autocomplete="organization" required>
+        <p class="note" id="register-msg" role="status"></p>
+        <p class="cta-row"><button class="btn btn-primary" type="submit">Keep it on this page</button></p>
+      </form>
+    </section>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-in">
+        <a class="brand" href="/" aria-label="NostLink home">
+          <img src="/static/favicon.svg" width="28" height="28" alt="">
+          <span class="brand-name">NostLink</span>
+        </a>
+        <nav class="foot-nav" aria-label="Footer">
+          <a href="/">Home</a>
+          <a href="/directory/">Directory</a>
+          <a href="/for-business/">For business</a>
+          <a href="#how">How it works</a>
+          <a href="#pricing">Pricing</a>
+        </nav>
+      </div>
+      <p class="foot-legal">Internal staging. No production publish. Questions: swibe.techgnosis@gmail.com</p>
+    </div>
+  </footer>
+  <script src="/nav.js"></script>
+  <script src="/static/register-guard.js"></script>
+</body>
+</html>

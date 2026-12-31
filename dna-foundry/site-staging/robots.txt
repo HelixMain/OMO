@@ -1,0 +1,3 @@
+# Internal staging preview on 127.0.0.1:8040. Not published.
+User-agent: *
+Disallow: /

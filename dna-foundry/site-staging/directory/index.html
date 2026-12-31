@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'">
+  <meta name="robots" content="noindex">
+  <title>Directory — NostLink</title>
+  <meta name="description" content="NostLink directory. Cards appear here only after they are listed. This staging copy has none on file.">
+  <meta property="og:title" content="NostLink directory">
+  <meta property="og:description" content="Listed business cards. Empty until a card is actually filed.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/static/apple-touch-icon.svg">
+  <script src="/static/directory-host.js"></script>
+  <script src="/static/og-url.js" data-path="/directory/"></script>
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#0B2E35">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.svg">
+  <link rel="stylesheet" href="/nostlink.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="hdr">
+    <div class="hdr-in">
+      <a class="brand" href="/" aria-label="NostLink home">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="10" cy="16" r="3.2" fill="#F7F3EA"/><circle cx="22" cy="16" r="3.2" fill="#F7F3EA"/><path d="M13.2 16h5.6" stroke="#FF5A3C" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span class="brand-name">NostLink</span>
+      </a>
+      <nav class="nav-desktop" aria-label="Main">
+        <a href="/directory/" aria-current="page">Directory</a>
+        <a href="/for-business/">For business</a>
+        <a href="/#how">How it works</a>
+        <a href="/#pricing">Pricing</a>
+      </nav>
+      <a class="btn btn-quiet nav-cta" href="/#login">Open a card</a>
+      <button id="burger" class="burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
+    </div>
+    <div id="mobile-menu" class="mobile-menu">
+      <a href="/directory/">Directory</a>
+      <a href="/for-business/">For business</a>
+      <a href="/#how">How it works</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/">Home</a>
+    </div>
+  </header>
+  <main id="main" class="sec wrap">
+    <p class="kicker">Directory</p>
+    <h1>Listed cards</h1>
+    <p class="lede">A business shows up here only after its card is listed. Approval alone does not list it.</p>
+    <label for="dir-search">Search by name</label>
+    <input id="dir-search" class="search" type="search" placeholder="Type a business name" autocomplete="off">
+    <div class="cards" id="dir-grid" hidden></div>
+    <p class="empty" id="empty-state">No cards are listed in this staging copy. The home page explains the card. A business owner can read the next step.</p>
+    <p class="empty" id="no-results" hidden>No name on this page matches that search.</p>
+    <p class="cta-row">
+      <a class="btn btn-ink" href="/">Back to NostLink</a>
+      <a class="btn btn-primary" href="/for-business/">For a business owner</a>
+    </p>
+  </main>
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-in">
+        <a class="brand" href="/"><img src="/static/favicon.svg" width="28" height="28" alt=""><span class="brand-name">NostLink</span></a>
+        <nav class="foot-nav" aria-label="Footer">
+          <a href="/">Home</a>
+          <a href="/directory/">Directory</a>
+          <a href="/for-business/">For business</a>
+          <a href="/#how">How it works</a>
+        </nav>
+      </div>
+      <p class="foot-legal">Internal staging. Questions: swibe.techgnosis@gmail.com</p>
+    </div>
+  </footer>
+  <script src="/nav.js"></script>
+  <script src="/static/directory-search.js"></script>
+</body>
+</html>

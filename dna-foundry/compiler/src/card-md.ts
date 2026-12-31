@@ -15,6 +15,7 @@
  */
 import { createHash } from "crypto";
 import { canonicalJson, cardHash } from "./business-md";
+import { resolveCardIds } from "./card-input";
 
 /** Card-level keys that form the acting (quotable) layer. */
 export const ACTING_KEYS = [
@@ -130,6 +131,7 @@ function hasSonic(sonic: any): boolean {
 }
 
 export function emitCardMd(card: any, changelog: string[]): string {
+  card = resolveCardIds(card);
   const id = card.identity || {};
   const voice = card.voice || {};
   const ops = card.operations || {};
@@ -198,9 +200,21 @@ export function emitCardMd(card: any, changelog: string[]): string {
   for (const key of Object.keys(id).sort()) {
     if (FIXED_ID_KEYS.has(key)) continue;
     const val = id[key];
+    if (typeof val === "boolean") {
+      // Booleans have no prose shape; machine-anchor them so the parser
+      // restores the exact value instead of dropping it.
+      L.push(machineV("identity_value", 1, { key, text: val }));
+      continue;
+    }
     if ((typeof val !== "string" && typeof val !== "number") || val === "") continue;
     L.push(bl("**" + labelFor(key) + ":** " + val));
     L.push(machineV("identity_value", 1, { key, text: val }));
+  }
+  // Null identity leaves are machine-anchored: prose bullets carry non-null
+  // values, while the parser restores null text as null. Without these anchors
+  // the round-trip drops the keys and acting_hash/full hash diverge.
+  for (const key of Object.keys(id).sort()) {
+    if (id[key] === null) L.push(machineV("identity_value", 1, { key, text: null }));
   }
   // Socials — platform -> handle map; one anchor per platform so the parser
   // rebuilds identity.socials exactly (extractor + agentCompiler both read it).

@@ -76,6 +76,7 @@ import {
   submitPublicCard,
   verifyDirectoryReceipt,
 } from "./services/directory";
+import { DirectoryReadCache, WindowLimiter, directoryPublicHeaders } from "./services/directoryGuard";
 import {
   captureRevision,
   listRevisions,
@@ -216,6 +217,7 @@ import {
 } from "./services/economicApprovals";
 import { mintCallCode, listCallCodes, revokeCallCode, validateCallCode, consumeCallCode, callCodeAttemptAllowed, CallCodeError } from "./services/callCodes";
 import { verifyJson as verifyCallJson } from "./services/session";
+import { registerDraftImportRoute } from "./routes/draftImport";
 import {
   SESSION_COOKIE,
   CHALLENGE_COOKIE,
@@ -1732,6 +1734,14 @@ app.get("/cards/:id/proposals", { preHandler: [requireAuth, requireOwner] }, asy
     }
   }
   return reply.code(200).send({ ok: true, proposals: out });
+});
+
+// Owner-scoped, append-versioned draft import. No host paths accepted.
+registerDraftImportRoute(app, {
+  companiesRoot: HELIX_COMPANIES,
+  preHandler: [requireAuth, requireOwner],
+  authFor: (request) => (request as AuthCarrier).auth,
+  portfolioFor: (auth) => portfolio(auth as KeyRecord),
 });
 
 // GET /companies — list helix companies + any extracted cards in CARDS dir
@@ -4944,28 +4954,68 @@ function stripDirectoryHoneypotFields(body: unknown): unknown {
   return out;
 }
 
+const directoryReadLimiter = new WindowLimiter(300, 60_000);
+const directoryIndexCache = new DirectoryReadCache<{ ok: true; format: string; cards: unknown[]; count: number }>(0);
+
+function directoryClientKey(req: FastifyRequest): string {
+  const real = req.headers["x-real-ip"];
+  const raw = Array.isArray(real) ? real[0] : real;
+  return String(raw || req.ip || "unknown");
+}
+
+function applyDirectoryReadHeaders(reply: FastifyReply, cacheState: "hit" | "miss"): void {
+  for (const [name, value] of Object.entries(directoryPublicHeaders())) reply.header(name, value);
+  reply.header("X-Directory-Cache", cacheState);
+}
+
+function directoryReadBlocked(req: FastifyRequest, reply: FastifyReply): boolean {
+  const decision = directoryReadLimiter.check(directoryClientKey(req), Date.now());
+  if (decision.allowed) return false;
+  applyDirectoryReadHeaders(reply, "miss");
+  reply.header("Retry-After", String(decision.retry_after));
+  void reply.code(429).send({ ok: false, error: "too many directory reads", code: "rate_limit_exceeded" });
+  return true;
+}
+
 // GET /directory — approved, listed cards only. Public, no login.
-app.get("/directory", async (_req, reply) => {
+// Read cache TTL is 0, so the listing is rebuilt every time. Headers stay no-store.
+app.get("/directory", async (req, reply) => {
+  if (directoryReadBlocked(req, reply)) return;
+  const cached = directoryIndexCache.get("listing", Date.now());
+  if (cached) {
+    applyDirectoryReadHeaders(reply, "hit");
+    return reply.code(200).send(cached);
+  }
   const cards = listPublicDirectory().map((entry) => publicListingDetail(entry));
-  reply.header("Cache-Control", "no-store");
-  return reply.code(200).send({ ok: true, format: "card-listing-index/0.2", cards, count: cards.length });
+  const body = { ok: true as const, format: "card-listing-index/0.2", cards, count: cards.length };
+  directoryIndexCache.set("listing", body, Date.now());
+  applyDirectoryReadHeaders(reply, "miss");
+  return reply.code(200).send(body);
 });
 
 // GET /directory/cards/:cardId — read-only card detail with hash/version/status/doors.
 app.get("/directory/cards/:cardId", async (req, reply) => {
+  if (directoryReadBlocked(req, reply)) return;
   const { cardId } = req.params as { cardId: string };
   const entry = getPublicDirectoryCard(cardId);
-  if (!entry) return reply.code(404).send({ ok: false, error: "card not found", code: "CARD_NOT_FOUND" });
-  reply.header("Cache-Control", "no-store");
+  if (!entry) {
+    applyDirectoryReadHeaders(reply, "miss");
+    return reply.code(404).send({ ok: false, error: "card not found", code: "CARD_NOT_FOUND" });
+  }
+  applyDirectoryReadHeaders(reply, "miss");
   return reply.code(200).send({ ok: true, ...publicCardView(entry) });
 });
 
 // GET /directory/bundles/:hash — signed public bundle referenced by an active listing.
 app.get("/directory/bundles/:hash", async (req, reply) => {
+  if (directoryReadBlocked(req, reply)) return;
   const { hash } = req.params as { hash: string };
   const bundle = getListedPublicBundle(hash);
-  if (!bundle) return reply.code(404).send({ ok: false, error: "bundle not found", code: "BUNDLE_NOT_FOUND" });
-  reply.header("Cache-Control", "no-store");
+  if (!bundle) {
+    applyDirectoryReadHeaders(reply, "miss");
+    return reply.code(404).send({ ok: false, error: "bundle not found", code: "BUNDLE_NOT_FOUND" });
+  }
+  applyDirectoryReadHeaders(reply, "miss");
   return reply.code(200).send(bundle);
 });
 
@@ -6149,7 +6199,7 @@ setTimeout(function () {
 }, 6000);
 </script>
 <script type="module">
-import { generateSecretKey, getPublicKey, finalizeEvent, nip19, nip44, SimplePool } from 'nostr-tools';
+import { generateSecretKey, getPublicKey, finalizeEvent, getEventHash, verifyEvent, nip19, nip44, SimplePool } from 'nostr-tools';
 window.__callBooted = true;
 
 // ---------------------------------------------------------------------------
@@ -6452,13 +6502,44 @@ function readCodec() {
 
 // ---- Signaling: gift-wrapped events over the relay (NIP-44 / kind:1059) ----
 function giftWrap(obj) {
-  const key = nip44.v2.utils.getConversationKey(mySeckey, agentPubkey);
+  const now = Math.floor(Date.now() / 1000);
+  const rumor = {
+    kind: 14,
+    pubkey: myPubkey,
+    created_at: now,
+    tags: [['p', agentPubkey]],
+    content: JSON.stringify(obj)
+  };
+  rumor.id = getEventHash(rumor);
+  const seal = finalizeEvent({
+    kind: 13,
+    content: nip44.v2.encrypt(JSON.stringify(rumor),
+      nip44.v2.utils.getConversationKey(mySeckey, agentPubkey)),
+    tags: [],
+    created_at: now
+  }, mySeckey);
+  const ephemeralKey = generateSecretKey();
   return finalizeEvent({
     kind: 1059,
-    created_at: Math.floor(Date.now() / 1000),
+    created_at: now,
     tags: [['p', agentPubkey]],
-    content: nip44.v2.encrypt(JSON.stringify(obj), key)
-  }, mySeckey);
+    content: nip44.v2.encrypt(JSON.stringify(seal),
+      nip44.v2.utils.getConversationKey(ephemeralKey, agentPubkey))
+  }, ephemeralKey);
+}
+function decryptSignal(ev) {
+  if (ev.kind !== 1059 || !verifyEvent(ev)) throw new Error('invalid wrap');
+  const key = nip44.v2.utils.getConversationKey(mySeckey, ev.pubkey);
+  const inner = JSON.parse(nip44.v2.decrypt(ev.content, key));
+  if (inner && inner.kind === 13) {
+    if (!verifyEvent(inner) || inner.pubkey !== agentPubkey) throw new Error('invalid seal');
+    const rumor = JSON.parse(nip44.v2.decrypt(inner.content,
+      nip44.v2.utils.getConversationKey(mySeckey, inner.pubkey)));
+    if (!rumor || rumor.kind !== 14 || rumor.pubkey !== agentPubkey) throw new Error('invalid rumor');
+    return JSON.parse(rumor.content);
+  }
+  if (ev.pubkey !== agentPubkey) throw new Error('unexpected sender');
+  return inner;
 }
 async function sendSignal(type, extra) {
   const ev = giftWrap(Object.assign({ type: type, call_id: callId }, extra || {}));
@@ -6472,8 +6553,7 @@ function subscribeAnswer() {
     { onevent(ev) {
         let sig;
         try {
-          const key = nip44.v2.utils.getConversationKey(mySeckey, ev.pubkey);
-          sig = JSON.parse(nip44.v2.decrypt(ev.content, key));
+          sig = decryptSignal(ev);
         } catch (e) { return; }
         if (!sig || sig.call_id !== callId) return;
         if (sig.type === 'answer') {

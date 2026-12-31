@@ -1,0 +1,21 @@
+{
+  "language": "en-US",
+  "stt_language": "en",
+  "tts_voice": "en_US-lessac-medium",
+  "model": "qwen3:0.6b",
+  "ollama": "http://127.0.0.1:11434",
+  "provider_spend_usd": 0,
+  "cache_first": "miss",
+  "cache_second": "hit",
+  "record_hash": "000711243965c139ceede16be13624d0a607b1f7a113625ab9c122104699f6ab",
+  "hash_repeat": true,
+  "tts_ms": 1958.9,
+  "tts_seconds": 1.242,
+  "tts_sample_rate": 22050,
+  "stt_ms": 3638.7,
+  "stt_text": "The free lane is ready.",
+  "llm_ms": 7046.9,
+  "llm_text": "The free lane is ready.",
+  "llm_eval_count": 7,
+  "paid_providers": []
+}

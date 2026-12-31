@@ -176,9 +176,18 @@ function parseIdentityAnchors(
     const anchorProvenance: Record<string, any> = {};
     for (const a of anchors) {
       if (!a.data.key || a.data.text === undefined) continue;
-      identity[a.data.key] = IDENTITY_ARRAY_FIELDS.has(a.data.key)
-        ? listVal(a.data.text, ";")
-        : a.data.text;
+      if (IDENTITY_ARRAY_FIELDS.has(a.data.key)) {
+        // "values" is an array; an explicit null stays null (the emitter
+        // anchors it), an empty/absent value is not coerced to [].
+        identity[a.data.key] =
+          a.data.text === null || a.data.text === undefined
+            ? null
+            : Array.isArray(a.data.text)
+              ? a.data.text
+              : listVal(a.data.text, ";");
+      } else {
+        identity[a.data.key] = a.data.text;
+      }
       anchorProvenance[`identity.${a.data.key}`] = {
         state: "anchored",
         anchor_version: a.version,
