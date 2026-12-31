@@ -53,3 +53,21 @@ dna-foundry/api/test/out/
 dna-foundry/mcp/data/
 .omo-deploy-state.json
 *.bak*
+
+# Secret/auth files - never commit (secret sweep 2026-12-31)
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+id_ecdsa*
+credentials.json
+*service-account*.json
+.npmrc
+.pypirc
+.env.keys
