@@ -7,7 +7,7 @@ import type { SettingsResponse } from '../api'
 import { isCredentialRef, REF_HELP } from '../lib/credentials'
 
 const PROVIDER_LABEL: Record<string, string> = {
-  deepseek: 'DeepSeek', openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Google Gemini',
+  deepseek: 'Model provider A', openai: 'Model provider B', anthropic: 'Model provider C', gemini: 'Model provider D',
   groq: 'Groq', openrouter: 'OpenRouter', mistral: 'Mistral',
 }
 
@@ -117,7 +117,7 @@ export function SettingsPage() {
           </div>
           <div className="col-6">
             <label className="sub" style={{ display: 'block', marginBottom: 6 }}>Model</label>
-            <ModelPicker value={model} options={modelsForProvider} placeholder="deepseek-chat"
+            <ModelPicker value={model} options={modelsForProvider} placeholder="model-name"
                          onChange={setModel} />
             <div className="sub" style={{ fontSize: '.72rem', marginTop: 6 }}>
               Pick from this provider's list, or Custom for a model newer than this build.
@@ -178,7 +178,7 @@ export function SettingsPage() {
                   style={{ ...inputStyle, flex: 1, minWidth: 180 }}
                   type="text"
                   spellCheck={false}
-                  placeholder={info.ref ? 'replace reference…' : 'env:OPENAI_API_KEY'}
+                  placeholder={info.ref ? 'replace reference…' : 'env:PROVIDER_API_KEY'}
                   value={drafts[p] ?? ''}
                   onChange={(e) => setDrafts((d) => ({ ...d, [p]: e.target.value }))}
                 />

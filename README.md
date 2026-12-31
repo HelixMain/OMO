@@ -1,4 +1,6 @@
-# OMO
+# OMO — NostLink DNA Engine
+
+> **NostLink** — part of the NostLink ecosystem. Read [NOSTLINK.md](NOSTLINK.md) (the binding eco manual) and [AGENTS.md](AGENTS.md) before building anything here. Brand palette: ink `#0B2E35` · coral `#FF5A3C` · amber `#FFC24B` · paper `#F7F3EA`.
 
 **Company DNA, turned into a consistent brand and a team of agents.** OMO helps a company turn its website and source materials into a living, reviewable profile that can power on-brand content and company-specific AI agents.
 
@@ -32,7 +34,7 @@ The card covers identity, voice, sound, offer, operations, policy, handoff, know
 
 `card-protocol` defines cards; `minipae` provides portable encrypted memory; `agent-phone` provides identity and call signaling; `agent-voice` provides the voice endpoint and media; `SID` defines agent identity. `Agent-Mesh` and `mesh-voice` are a separate direct-IP Meshenger-compatible call path. `helix-agent` is a Nostr DM agent that uses minipae and can hand voice offers toward agent-voice.
 
-The GitHub source repository is still named `cryptonomicsed-byte/helixmain`; the connected GitHub account cannot rename it. The local Gitea backup and this workspace checkout are named `OMO`.
+This checkout is `OMO`, the NostLink DNA/brand engine. All NostLink work pushes to the HelixMain GitHub account.
 
 ## License
 

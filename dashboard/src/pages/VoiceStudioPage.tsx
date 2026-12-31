@@ -151,7 +151,7 @@ const emptyHint: React.CSSProperties = {
 
 function ProviderBadge({ provider }: { provider: VoiceOption['provider'] }) {
   const color = provider === 'elevenlabs' ? 'var(--warn)' : 'var(--ok)'
-  const label = provider === 'elevenlabs' ? 'ElevenLabs' : 'Kokoro'
+  const label = provider === 'elevenlabs' ? 'Premium voice' : 'Local voice'
   return <span style={badge(color)}>{label}</span>
 }
 

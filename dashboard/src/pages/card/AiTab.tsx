@@ -7,7 +7,7 @@ import type { CompanyAiResponse, CompanyAiPatch } from '../../api'
 import { isCredentialRef, REF_HELP } from '../../lib/credentials'
 
 const PROVIDER_LABEL: Record<string, string> = {
-  deepseek: 'DeepSeek', openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Google Gemini',
+  deepseek: 'Model provider A', openai: 'Model provider B', anthropic: 'Model provider C', gemini: 'Model provider D',
   groq: 'Groq', openrouter: 'OpenRouter', mistral: 'Mistral',
 }
 
@@ -228,7 +228,7 @@ export function AiTab() {
                   {info?.legacy ? 'legacy literal' : info?.ref ?? (info?.hasKey ? 'account/env fallback' : '—')}
                 </div>
                 <input style={{ ...inputStyle, flex: 1, minWidth: 180 }} type="text" spellCheck={false}
-                  placeholder={info?.ref ? 'replace reference…' : 'env:OPENAI_API_KEY'}
+                  placeholder={info?.ref ? 'replace reference…' : 'env:PROVIDER_API_KEY'}
                   value={drafts[p] ?? ''}
                   onChange={(e) => setDrafts((s) => ({ ...s, [p]: e.target.value }))} />
                 <button className="btn" disabled={busy || !(drafts[p] ?? '').trim()}

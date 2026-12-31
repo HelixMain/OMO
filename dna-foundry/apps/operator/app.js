@@ -1,4 +1,4 @@
-/* Helix DNA Foundry — operator UI (md-primary).
+/* NostLink DNA Foundry — operator UI (md-primary).
    CARD.md is the primary surface: it renders here first, the JSON card is
    shown as the compiled machine view, and the diff is a line diff of the md.
    Files (written by demo.sh): CARD-v1.md, CARD-v2.md,
