@@ -1,0 +1,239 @@
+{
+  "proof": "TASK 4b Card Steward conflict proof",
+  "input": "COPY of live demo conga claims.json/card.json (live files never written)",
+  "owner_actions": "simulated, labelled",
+  "jev": "mock, labelled",
+  "steps": [
+    {
+      "step": "1 baseline draft copy (untrusted)",
+      "version": 1,
+      "status": "draft",
+      "record_hash": "sha256:aeebac9d7a298d94b7d1cac1c12d3291a2fd2404a17fbb01ca6594da241af6ff",
+      "previous_hash": null,
+      "active_claims": 535,
+      "open_questions": 0
+    },
+    {
+      "step": "2 non-conflicting inferred applied (draft only)",
+      "version": 2,
+      "status": "draft",
+      "record_hash": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682",
+      "previous_hash": "sha256:aeebac9d7a298d94b7d1cac1c12d3291a2fd2404a17fbb01ca6594da241af6ff",
+      "active_claims": 536,
+      "open_questions": 0
+    },
+    {
+      "step": "3 confirm-card (critical fields + nulls)",
+      "version": 3,
+      "status": "owner-confirmed",
+      "record_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "previous_hash": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682",
+      "active_claims": 536,
+      "open_questions": 0
+    },
+    {
+      "step": "4 conflicting phone HELD",
+      "version": 3,
+      "status": "owner-confirmed",
+      "record_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "previous_hash": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682",
+      "active_claims": 536,
+      "open_questions": 1
+    },
+    {
+      "step": "5 owner resolution applied",
+      "version": 4,
+      "status": "owner-confirmed",
+      "record_hash": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "previous_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "active_claims": 536,
+      "open_questions": 0
+    },
+    {
+      "step": "6 inferred price vs null HELD",
+      "version": 4,
+      "status": "owner-confirmed",
+      "record_hash": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "previous_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "active_claims": 536,
+      "open_questions": 1
+    },
+    {
+      "step": "7 inferred overwrite of owner-confirmed HELD",
+      "version": 4,
+      "status": "owner-confirmed",
+      "record_hash": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "previous_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "active_claims": 536,
+      "open_questions": 2
+    }
+  ],
+  "decisions": [
+    {
+      "field": "brand.voice",
+      "version_before": 1,
+      "record_hash_before": "sha256:aeebac9d7a298d94b7d1cac1c12d3291a2fd2404a17fbb01ca6594da241af6ff",
+      "outcome": "applied",
+      "applied_status": "inferred",
+      "reason": "non-conflicting; applied without promoting card beyond its confirmed state",
+      "version_after": 2,
+      "record_hash_after": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682",
+      "previous_hash": "sha256:aeebac9d7a298d94b7d1cac1c12d3291a2fd2404a17fbb01ca6594da241af6ff",
+      "jev": null
+    },
+    {
+      "version_before": 2,
+      "record_hash_before": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682",
+      "outcome": "confirmed",
+      "promoted_claims": 35,
+      "confirmed_null": [
+        "identity.hours",
+        "policies.allergen",
+        "doors.ordering"
+      ],
+      "nulls_remaining": [],
+      "version_after": 3,
+      "record_hash_after": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "previous_hash": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682",
+      "status_after": "owner-confirmed"
+    },
+    {
+      "field": "identity.phone",
+      "version_before": 3,
+      "record_hash_before": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "outcome": "held_conflict",
+      "reason": "inferred/non-owner claim cannot overwrite owner-confirmed value",
+      "question_id": "q-3c734cbaa375",
+      "version_after": 3,
+      "record_hash_after": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "jev": {
+        "mock": true,
+        "model": "mock-jev",
+        "action": "blocked",
+        "reason": "never overwrites owner-confirmed",
+        "confidence": 0.64,
+        "suggestions_only": true
+      }
+    },
+    {
+      "question_id": "q-3c734cbaa375",
+      "field": "identity.phone",
+      "choice": "accept_incoming",
+      "version_before": 3,
+      "record_hash_before": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "outcome": "resolved",
+      "version_after": 4,
+      "record_hash_after": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "previous_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+      "status_after": "owner-confirmed"
+    },
+    {
+      "field": "offers.price",
+      "version_before": 4,
+      "record_hash_before": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "outcome": "held_null_price",
+      "reason": "null price stays null; inferred/non-owner price held for owner, not applied",
+      "question_id": "q-9cf51f7799a3",
+      "version_after": 4,
+      "record_hash_after": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "jev": null
+    },
+    {
+      "field": "identity.name",
+      "version_before": 4,
+      "record_hash_before": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "outcome": "held_conflict",
+      "reason": "inferred/non-owner claim cannot overwrite owner-confirmed value",
+      "question_id": "q-7b43f360cb2b",
+      "version_after": 4,
+      "record_hash_after": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b",
+      "jev": null
+    }
+  ],
+  "baseline": {
+    "step": "baseline copy",
+    "version": 1,
+    "status": "draft",
+    "record_hash": "sha256:aeebac9d7a298d94b7d1cac1c12d3291a2fd2404a17fbb01ca6594da241af6ff",
+    "previous_hash": null,
+    "active_claims": 535,
+    "open_questions": 0,
+    "identity.phone": "+50627500681",
+    "card_price": null,
+    "card_status": "draft-unclaimed-demo",
+    "nulls": [
+      "identity.hours",
+      "policies.allergen",
+      "doors.ordering"
+    ]
+  },
+  "open_question": {
+    "id": "q-3c734cbaa375",
+    "kind": "conflicts_owner_confirmed",
+    "field": "identity.phone",
+    "status": "open",
+    "opened_at": "2026-12-31T03:07:16.299026+00:00",
+    "existing": [
+      {
+        "value": "+50627500681",
+        "status": "owner-confirmed",
+        "source_kind": "schema"
+      }
+    ],
+    "incoming": {
+      "value": "+50600000000",
+      "status": "inferred",
+      "source_kind": "inferred",
+      "evidence": "injected conflicting phone (proof, fake number)",
+      "confidence": 0.6,
+      "source_url": "steward-proof://injected"
+    },
+    "question": "identity.phone: existing ['+50627500681'] vs incoming '+50600000000' \u2014 owner picks; held, not applied.",
+    "jev_mock_suggestion": {
+      "mock": true,
+      "model": "mock-jev",
+      "action": "blocked",
+      "reason": "never overwrites owner-confirmed",
+      "confidence": 0.64,
+      "suggestions_only": true
+    }
+  },
+  "chain": {
+    "versions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "links": [
+      {
+        "version": 1,
+        "previous_hash": null,
+        "record_hash": "sha256:aeebac9d7a298d94b7d1cac1c12d3291a2fd2404a17fbb01ca6594da241af6ff"
+      },
+      {
+        "version": 2,
+        "previous_hash": "sha256:aeebac9d7a298d94b7d1cac1c12d3291a2fd2404a17fbb01ca6594da241af6ff",
+        "record_hash": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682"
+      },
+      {
+        "version": 3,
+        "previous_hash": "sha256:b23edbefe7c42c096c75e7ce84b11c83f405578515892b7b846b01fba50d0682",
+        "record_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da"
+      },
+      {
+        "version": 4,
+        "previous_hash": "sha256:1620f2bf9ca82fcb5167fd77d250263d7cf4e87b490a9ae2139e5443cda1c3da",
+        "record_hash": "sha256:de036cd282f910b75c2fd099d5fe6543c25f2b0621d5d97090ce42a982ba542b"
+      }
+    ],
+    "verify_ok": true,
+    "verify_errors": [],
+    "tamper_detected": true,
+    "tamper_errors": [
+      "doc[3] record_hash recomputation mismatch",
+      "doc[3] content_hash mismatch"
+    ]
+  },
+  "result": "PASS"
+}
