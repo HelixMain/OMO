@@ -45,25 +45,26 @@ def _write(result, out):
     return path
 
 def mode_fetch(args):
+    # Scraper-agent swarm: discover targets, then each lane agent runs as
+    # its own subprocess in parallel (lane_agents.run_swarm). Findings from
+    # brand/parser agents ride along into the grounded merge.
+    from lane_agents import run_swarm
     fetcher = fetcher_for_tenant(tenant=args.tenant)
     targets, derr = discover_targets(args.url, fetcher, None)
-    pages, errors = [], list(derr)
-    parsers = DocumentParsers()
-    for t in targets:
-        try:
-            doc = fetcher.fetch(t, None)
-            parsed = parsers.parse(doc)
-            pages.append({"url": parsed.url, "text": parsed.text[:12000],
-                          "lane": getattr(doc, "source", "?")})
-        except Exception as exc:
-            errors.append(f"{t}: {exc}")
+    errors = list(derr)
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
+    swarm = run_swarm(args.url, targets, workdir=out) if targets else {
+        "pages": [], "findings": [], "lane_report": {}}
+    pages = swarm["pages"]
     path = out / "pages.json"
     path.write_text(json.dumps({"source_url": args.url, "pages": pages,
+                                "findings": swarm["findings"],
+                                "lane_report": swarm["lane_report"],
                                 "errors": errors}, indent=2))
     print(json.dumps({"ok": bool(pages), "path": str(path),
                       "pages": len(pages),
                       "lanes": sorted({p["lane"] for p in pages}),
+                      "lane_report": swarm["lane_report"],
                       "errors": errors[:5]}))
     return 0 if pages else 2
 
@@ -72,6 +73,15 @@ def mode_merge(args):
     now = utcnow()
     raw = [(p["url"], p["text"], p["extraction"])
            for p in data.get("pages", []) if isinstance(p.get("extraction"), dict)]
+    # Lane-agent findings (e.g. openbrand visual): source-tagged, grounded
+    # against their own source_text by the same merge; inferred low
+    # confidence lands in the owner-confirm queue, never public.
+    for f in data.get("findings", []):
+        if isinstance(f, dict) and f.get("path"):
+            raw.append((f"{data.get('source_url','')}#{f.get('lane','lane')}",
+                        f.get("source_text", ""),
+                        {"fields": {f["path"]: {"value": f.get("value"),
+                                                 "confidence": f.get("confidence", 0.5)}}}))
     fields, ungrounded = merge_candidates(raw, now=now)
     queue = build_confirm_queue(fields)
     card = {"id": "dna_" + uuid.uuid4().hex[:8], "organization_id": args.org,
@@ -95,6 +105,7 @@ def mode_merge(args):
                          {"stage": "classify", "fields": len(fields),
                           "ungrounded_dropped": len(ungrounded)}],
               "errors": data.get("errors", []),
+              "lane_report": data.get("lane_report", {}),
               "source_url": data.get("source_url")}
     path = _write(result, args.out)
     s = _summary(result, path); print(json.dumps(s))

@@ -1,7 +1,9 @@
 /**
  * Deep extraction lane for POST /extract.
  *
- * Python swarm does discover + Crawl4AI-rendered fetch + parse, this service
+ * Python scraper-agent swarm (lane_agents.py: one subprocess agent per
+ * lane — crawl4ai/playwright/scrapy/trafilatura/docling/ocr/openbrand —
+ * orchestrated in parallel) does discover + fetch + parse, this service
  * runs schema extraction through aiGateway (the working LLM route; the
  * registry-routed Python LLM key is currently invalid), then Python does the
  * grounded-or-dropped merge + confirm queue + public projection.
@@ -87,7 +89,7 @@ export async function deepExtract(url: string, orgId: string): Promise<DeepResul
     const fetchSummary = lastJson(fetchRes.out);
     if (!fetchSummary?.ok) return null;
     const pagesData = JSON.parse(await fs.readFile(path.join(staging, "pages.json"), "utf8"));
-    const pages = Array.isArray(pagesData.pages) ? pagesData.pages.slice(0, 8) : [];
+    const pages = Array.isArray(pagesData.pages) ? pagesData.pages.slice(0, 12) : [];
     if (!pages.length) return null;
     for (const page of pages) {
       try {
@@ -122,6 +124,7 @@ export async function deepExtract(url: string, orgId: string): Promise<DeepResul
         fields: summary.fields,
         ungrounded_dropped: summary.ungrounded_dropped,
         confirm_queue: summary.confirm_queue,
+        lane_report: pagesData.lane_report ?? null,
         staging_path: summary.path,
       },
     };
