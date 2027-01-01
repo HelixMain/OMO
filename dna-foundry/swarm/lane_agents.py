@@ -64,15 +64,21 @@ PROFILES: dict[str, dict] = {
                     "input": "seed url (own-site crawl, page cap 40)",
                     "output": "deterministic claims evidence layer beneath CARD fields; conf<0.70 confirm/private"},
     "pomelli":     {"kind": "importer", "status": "ready-manual", "python": SWARM_PY,
-                    "input": "export file (owner-supplied)", "output": "inferred findings, conf<=0.69"},
+                    "input": "export file (owner-supplied)", "output": "inferred claims, conf<=0.69, confirm/private"},
+    "reviews":     {"kind": "claims", "status": "ready", "python": SWARM_PY,
+                    "input": "seed url (existing on-box scorecard by host match)",
+                    "output": "per-source rating claims + scorecard + drift vs CARD; null stays null"},
+    "social":      {"kind": "claims", "status": "ready", "python": SWARM_PY,
+                    "input": "homepage html file",
+                    "output": "public social profile claims from own-site links only"},
     "firecrawl":   {"kind": "fetcher", "status": "blocked",
                     "reason": "hosted signup+spending is an owner decision"},
     "apify":       {"kind": "fetcher", "status": "blocked",
                     "reason": "signup+spending is an owner decision"},
     "gosom-maps":  {"kind": "fetcher", "status": "blocked",
                     "reason": "conflicts no-Google-Maps-scraping doctrine; owner decision"},
-    "agent-reach": {"kind": "fetcher", "status": "planned",
-                    "reason": "not installed; socials lane, install pending owner note"},
+    "agent-reach": {"kind": "fetcher", "status": "blocked",
+                    "reason": "evaluated 2027-01-01: MIT/$0, but X/FB/IG/Reddit channels need cookie auth (platform ToS risk) and installer pulls system deps + background browser (disk 87%); default channels do not cover public business social signals. Social lane covers public own-site profile links instead"},
     "botasaurus":  {"kind": "fetcher", "status": "planned",
                     "reason": "not installed; Playwright covers JS render until profile isolation needed"},
     "moltskin":    {"kind": "fetcher", "status": "planned",
@@ -108,7 +114,7 @@ def run_lane(lane: str, url: str, html_file: str = "") -> dict:
     prof = PROFILES.get(lane)
     if prof is None:
         return {"lane": lane, "ok": False, "error": "unknown lane"}
-    if prof["status"] != "ready":
+    if prof["status"] not in ("ready", "ready-manual"):
         return {"lane": lane, "ok": False, "status": prof["status"],
                 "error": prof.get("reason", "not ready")}
     try:
@@ -142,6 +148,19 @@ def run_lane(lane: str, url: str, html_file: str = "") -> dict:
                     "source_text": html[:200000],
                 })
             return {"lane": lane, "ok": bool(findings), "url": url, "findings": findings}
+        if lane == "reviews":
+            from enhancement_claims import run_reviews
+            return run_reviews(url, slug=os.environ.get("HELIX_COMPANY_SLUG", ""))
+        if lane == "social":
+            from enhancement_claims import run_social
+            html = Path(html_file).read_text(errors="replace") if html_file else ""
+            return run_social(url, html)
+        if lane == "pomelli":
+            from enhancement_claims import run_pomelli
+            if not html_file:
+                return {"lane": lane, "ok": False, "url": url,
+                        "error": "owner-supplied Pomelli export file required"}
+            return run_pomelli(url, html_file)
         if lane == "rich-claims":
             from rich_claims import run_rich_claims
             return run_rich_claims(url)
@@ -169,7 +188,8 @@ def _spawn(lane: str, url: str, html_file: str = "", timeout: int = 120) -> dict
            "--lane", lane, "--url", url]
     if html_file:
         cmd += ["--html-file", html_file]
-    env = {**os.environ, "CRAWL4AI_NO_CLOUD_NOTICE": "1"}
+    env = {**os.environ, "CRAWL4AI_NO_CLOUD_NOTICE": "1",
+           "HELIX_COMPANY_SLUG": os.environ.get("HELIX_COMPANY_SLUG", "")}
     try:
         p = subprocess.run(cmd, capture_output=True, text=True,
                            timeout=timeout, env=env)
@@ -194,7 +214,8 @@ def _text_key(text: str) -> str:
 
 
 def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
-              max_pages: int = 12) -> dict:
+              max_pages: int = 12, pomelli_file: str = "",
+              company_slug: str = "") -> dict:
     """Orchestrator: fan lane agents out in parallel, dedupe pages by
     content, collect findings, report per-lane contribution."""
     report: dict[str, dict] = {
@@ -207,6 +228,9 @@ def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
     # Rich-claims lane crawls the whole own site itself (cap 40, claim
     # lane only; schema page cap unchanged) in parallel with fetchers.
     jobs.append(("rich-claims", start_url, ""))
+    jobs.append(("reviews", start_url, ""))
+    if pomelli_file:
+        jobs.append(("pomelli", start_url, pomelli_file))
     for t in targets:
         jobs.append(("crawl4ai", t, ""))
     for t in targets[:4]:
@@ -244,7 +268,7 @@ def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
         html_path.write_text(home["html"])
         with ThreadPoolExecutor(max_workers=2) as pool:
             futs = {pool.submit(_spawn, lane, start_url, str(html_path)): lane
-                    for lane in ("trafilatura", "openbrand")}
+                    for lane in ("trafilatura", "openbrand", "social")}
             for fut in as_completed(futs):
                 lane = futs[fut]
                 report[lane]["attempted"] += 1
@@ -279,10 +303,21 @@ def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
     # Claims evidence layer: beneath CARD fields, never merged into them.
     claims_res = next((r for r in results if r.get("lane") == "rich-claims"
                        and r.get("ok")), None)
-    claims = (claims_res or {}).get("claims") or []
+    claims = list((claims_res or {}).get("claims") or [])
+    # Enhancement lanes append to the same claims evidence layer.
+    scorecard = None
+    for lane in ("reviews", "social", "pomelli"):
+        res = next((r for r in results if r.get("lane") == lane
+                    and r.get("ok")), None)
+        if res:
+            lane_claims = res.get("claims") or []
+            claims += lane_claims
+            report[lane]["findings"] = len(lane_claims)
+            if lane == "reviews":
+                scorecard = res.get("scorecard")
     claims_summary = (claims_res or {}).get("summary") or {}
-    if claims:
-        report["rich-claims"]["findings"] = len(claims)
+    if claims_res:
+        report["rich-claims"]["findings"] = len(claims_res.get("claims") or [])
         report["rich-claims"]["pages"] = (claims_res.get("crawl") or {}).get(
             "pages_crawled", 0)
     for rep in report.values():
@@ -292,7 +327,7 @@ def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
             "claims_meta": {k: (claims_res or {}).get(k) for k in
                             ("conflicts", "nulls", "owner_questions",
                              "crawl", "raw_claims", "deduped")},
-            "lane_report": report}
+            "scorecard": scorecard, "lane_report": report}
 
 
 def main() -> int:

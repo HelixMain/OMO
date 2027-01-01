@@ -55,9 +55,11 @@ def mode_fetch(args):
     targets, derr = discover_targets(args.url, fetcher, None)
     errors = list(derr)
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-    swarm = run_swarm(args.url, targets, workdir=out) if targets else {
+    swarm = run_swarm(args.url, targets, workdir=out,
+                      pomelli_file=args.pomelli_file,
+                      company_slug=args.slug) if targets else {
         "pages": [], "findings": [], "claims": [], "claims_summary": {},
-        "claims_meta": {}, "lane_report": {}}
+        "claims_meta": {}, "scorecard": None, "lane_report": {}}
     pages = swarm["pages"]
     path = out / "pages.json"
     path.write_text(json.dumps({"source_url": args.url, "pages": pages,
@@ -65,6 +67,7 @@ def mode_fetch(args):
                                 "claims": swarm.get("claims", []),
                                 "claims_summary": swarm.get("claims_summary", {}),
                                 "claims_meta": swarm.get("claims_meta", {}),
+                                "scorecard": swarm.get("scorecard"),
                                 "lane_report": swarm["lane_report"],
                                 "errors": errors}, indent=2))
     print(json.dumps({"ok": bool(pages), "path": str(path),
@@ -106,12 +109,16 @@ def mode_merge(args):
             "classification": rec["classification"],
             "grounded": rec["grounded"], "conflict": rec["conflict"]}
     claims = [c for c in data.get("claims", []) if isinstance(c, dict)]
+    from collections import Counter as _Counter
+    _by_lane = dict(_Counter(c.get("lane", "rich-claims") for c in claims))
     result = {"card": card, "fields": fields, "ungrounded": ungrounded,
               # Evidence layer beneath CARD fields: deterministic claims,
               # conf<0.70 confirm/private, never public, never field-merged.
               "claims": claims,
-              "claims_summary": data.get("claims_summary", {}),
+              "claims_summary": {**data.get("claims_summary", {}),
+                                 "total": len(claims), "by_lane": _by_lane},
               "claims_meta": data.get("claims_meta", {}),
+              "scorecard": data.get("scorecard"),
               "claims_confirm": [c for c in claims
                                  if float(c.get("confidence", 0)) < 0.70
                                  or c.get("status") == "inferred"],
@@ -135,6 +142,8 @@ def main():
     ap.add_argument("--url", default="")
     ap.add_argument("--org", default="org_demo0001")
     ap.add_argument("--tenant", default=None)
+    ap.add_argument("--pomelli-file", default="")
+    ap.add_argument("--slug", default="")
     ap.add_argument("--input", default="")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()

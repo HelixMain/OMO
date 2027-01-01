@@ -14,11 +14,11 @@ def test_profiles_complete():
     ready = {n for n, p in PROFILES.items() if p["status"] == "ready"}
     assert ready == {"crawl4ai", "playwright", "scrapy", "trafilatura",
                      "docling", "paddleocr", "tesseract", "openbrand",
-                     "rich-claims"}
-    assert len(PROFILES) == 16  # rich-claims is the 16th registered lane
-    for name in ("firecrawl", "apify", "gosom-maps"):
+                     "rich-claims", "reviews", "social"}
+    assert len(PROFILES) == 18  # +reviews/social enhancement lanes
+    for name in ("firecrawl", "apify", "gosom-maps", "agent-reach"):
         assert PROFILES[name]["status"] == "blocked" and PROFILES[name]["reason"]
-    for name in ("agent-reach", "botasaurus", "moltskin"):
+    for name in ("botasaurus", "moltskin"):
         assert PROFILES[name]["status"] == "planned" and PROFILES[name]["reason"]
 
 

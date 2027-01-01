@@ -84,6 +84,7 @@ import {
   deleteStagingEntry,
   listStagingQueue,
   updateStagingPipeline,
+  attachPomelliExport,
 } from "./services/staging";
 import {
   captureRevision,
@@ -5222,6 +5223,16 @@ app.delete("/directory/staging/:id", { preHandler: [requireAuth, requireDirector
     const out = deleteStagingEntry(id, { actor: directoryReviewerLabel(req) });
     if (!out.ok) return reply.code(out.status).send({ ok: false, error: out.error, code: out.code });
     return reply.code(200).send({ ok: true, archived: true, submission_id: out.submission_id });
+  },
+);
+
+
+app.post("/directory/staging/:id/pomelli", { preHandler: [requireAuth, requireDirectoryReviewer] },
+  async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const out = attachPomelliExport(id, req.body ?? {});
+    if (!out.ok) return reply.code(out.status).send({ ok: false, error: out.error, code: out.code });
+    return reply.code(200).send({ ok: true, entry: out.entry, pomelli_file: out.pomelli_file });
   },
 );
 

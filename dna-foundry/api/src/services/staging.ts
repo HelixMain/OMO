@@ -50,6 +50,7 @@ export interface StagingEntry {
   updated_at: string;
   approved_at?: string;
   listing_id?: string;
+  pomelli_export?: { file: string; attached_at: string; bytes: number };
 }
 
 const STAGING_ID_RE = /^stg_[a-z0-9][a-z0-9_-]{2,63}$/;
@@ -338,4 +339,33 @@ export function deleteStagingEntry(
     if (fs.existsSync(entryFile)) fs.unlinkSync(entryFile);
   }
   return { ok: true, archived_to: dest, submission_id: entry.submission_id };
+}
+
+/**
+ * Attach an owner-supplied Pomelli export JSON to a staging entry.
+ * Stored 0600 beside the entry; extraction reads it via --pomelli-file.
+ * Inferred data only: importer caps confidence, confirm/private.
+ */
+export function attachPomelliExport(
+  id: string, raw: unknown, opts: { root?: string } = {},
+): Ok<{ entry: StagingEntry; pomelli_file: string }> | DirectoryError {
+  const root = opts.root ?? directoryRoot();
+  const found = resolve(id, root);
+  if (!found) return fail(404, "STAGING_NOT_FOUND", "no such staging entry");
+  const rec = (raw && typeof raw === "object" && !Array.isArray(raw))
+    ? raw as Record<string, any> : null;
+  const exp = rec?.export ?? rec;
+  if (!exp || typeof exp !== "object" || Array.isArray(exp) || !Object.keys(exp).length)
+    return fail(400, "POMELLI_INVALID", "provide {export: {...}} Pomelli JSON object");
+  const entry = found.entry;
+  if (found.implicit) entry.staging_id = newStagingId();
+  const file = path.join(stagingDir(root), `${entry.staging_id}.pomelli.json`);
+  writeJsonAtomic(file, exp);
+  entry.pomelli_export = {
+    file, attached_at: nowIso(),
+    bytes: Buffer.byteLength(JSON.stringify(exp)),
+  };
+  entry.updated_at = nowIso();
+  writeJsonAtomic(path.join(stagingDir(root), `${entry.staging_id}.json`), entry);
+  return { ok: true, entry, pomelli_file: file };
 }
