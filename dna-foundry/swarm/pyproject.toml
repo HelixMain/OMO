@@ -21,12 +21,23 @@ tts = [
     "soundfile>=0.12.0",
 ]
 dev = ["pytest>=8"]
+# Open-source scraper lanes installed/proven 2027-01-01 (scraper_lanes.py).
+# System dep: tesseract-ocr apt package for pytesseract lane.
+scrapers = [
+    "trafilatura>=2.4",
+    "scrapy>=2.20",
+    "playwright>=1.66",
+    "docling>=2.159",
+    "paddleocr>=3.8",
+    "paddlepaddle>=3.3",
+    "pytesseract>=0.3.13",
+]
 
 [tool.uv]
 # Managed by uv. Run `uv sync` (base) or `uv sync --extra tts` (with kokoro).
 
 [tool.setuptools]
-py-modules = ["canonical", "llm_extract", "model_gateway", "mutate", "orchestrator", "pipeline", "sense", "session_context"]
+py-modules = ["canonical", "llm_extract", "model_gateway", "mutate", "orchestrator", "pipeline", "scraper_lanes", "sense", "session_context"]
 
 [tool.setuptools.packages.find]
 where = ["."]
