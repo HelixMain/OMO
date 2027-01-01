@@ -26,7 +26,7 @@ import {
 } from "./credentials";
 
 export const PROVIDERS = [
-  "deepseek", "openai", "anthropic", "gemini", "groq", "openrouter", "mistral",
+  "deepseek", "openai", "anthropic", "gemini", "groq", "openrouter", "mistral", "kilo",
 ] as const;
 export type Provider = (typeof PROVIDERS)[number];
 
@@ -38,6 +38,7 @@ export const PROVIDER_ENV: Record<Provider, string> = {
   groq: "GROQ_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
   mistral: "MISTRAL_API_KEY",
+  kilo: "KILO_API_KEY",
 };
 
 /** Suggested models per provider (the UI offers free-text too). */
@@ -49,6 +50,7 @@ export const PROVIDER_MODELS: Record<Provider, string[]> = {
   groq: ["llama-3.3-70b-versatile", "mixtral-8x7b-32768"],
   openrouter: ["openrouter/auto"],
   mistral: ["mistral-small-latest", "mistral-large-latest"],
+  kilo: ["kilo-auto/free"],
 };
 
 export interface Settings {

@@ -95,7 +95,7 @@ export async function deepExtract(url: string, orgId: string): Promise<DeepResul
           prompt: "URL: " + page.url + String.fromCharCode(10,10) + "Page text:" + String.fromCharCode(10) + String(page.text).slice(0, 6000),
           systemPrompt: SYSTEM,
           jsonMode: true,
-          maxTokens: 1024,
+          maxTokens: 4096, // reasoning models spend tokens before emitting JSON; 1024 truncates
           orgId,
           operationType: "extraction",
         });

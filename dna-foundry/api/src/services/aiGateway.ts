@@ -27,7 +27,7 @@ import {
 // Public types
 // ---------------------------------------------------------------------------
 
-export type Provider = "deepseek" | "openai" | "anthropic" | "gemini" | "groq" | "openrouter" | "mistral";
+export type Provider = "deepseek" | "openai" | "anthropic" | "gemini" | "groq" | "openrouter" | "mistral" | "kilo";
 export type InferenceStrategy = "standard" | "cot" | "self_consistency";
 
 export interface AiRequest {
@@ -433,6 +433,18 @@ async function callProvider(
       return callOpenAICompat(
         "https://openrouter.ai/api/v1/chat/completions",
         keyForProviderOrThrow("openrouter", orgId),
+        model,
+        systemPrompt,
+        userPrompt,
+        temperature,
+        maxTokens,
+        jsonMode,
+        timeoutMs,
+      );
+    case "kilo":
+      return callOpenAICompat(
+        `${(process.env.KILO_BASE_URL ?? "https://ai-gateway.kilo.ai/api/v1")}/chat/completions`,
+        keyForProviderOrThrow("kilo", orgId),
         model,
         systemPrompt,
         userPrompt,
