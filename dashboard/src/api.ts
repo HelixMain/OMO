@@ -720,6 +720,14 @@ export const api = {
   directoryDemote: (body: { card_id?: string; listing_id?: string; reason?: string }) =>
     internalJson<{ ok: boolean; removed: Array<{ listing_id: string; card_id: string }>; receipt: DirectoryReceipt }>(
       'POST', '/directory/listings/demote', body),
+  // Owner staging queue: extraction jobs, approve -> directory, delete archives.
+  stagingQueue: () => internalJson<{ ok: boolean; staging: StagingRow[] }>('GET', '/directory/staging'),
+  stagingApprove: (stagingId: string) =>
+    internalJson<{ ok: boolean; listed: boolean; already_listed: boolean }>(
+      'POST', `/directory/staging/${encodeURIComponent(stagingId)}/approve`, {}),
+  stagingDelete: (stagingId: string) =>
+    internalJson<{ ok: boolean; archived: boolean }>(
+      'DELETE', `/directory/staging/${encodeURIComponent(stagingId)}`),
 }
 
 // ---------------------------------------------------------------------------
@@ -829,6 +837,25 @@ export interface DirectoryReviewQueue {
   listings: DirectoryListing[]
   receipts: DirectoryReceipt[]
   verified_receipts: Array<{ ok: boolean; code: string | null; errors: string[] }>
+}
+
+export type PipelineStep = 'pending' | 'running' | 'ready' | 'failed' | 'skipped'
+export interface StagingRow {
+  staging_id: string
+  submission_id: string
+  source: 'extraction' | 'manual' | 'import'
+  source_url: string | null
+  company_id: string | null
+  state: 'staged' | 'approved' | 'listed'
+  pipeline: { card: PipelineStep; book: PipelineStep; site: PipelineStep; sid: PipelineStep }
+  created_at: string
+  updated_at: string
+  listed: boolean
+  listing_id: string | null
+  submission_state: string
+  implicit?: boolean
+  card: { id: string | null; version: number | null; hash: string | null; name: string | null; tagline: string | null; website: string | null }
+  doors: DirectoryDoors
 }
 
 export interface DirectoryReviewResult {

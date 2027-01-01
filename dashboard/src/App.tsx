@@ -6,6 +6,7 @@ import { SubmitCardPage } from './pages/SubmitCardPage'
 import { ReviewPage } from './pages/ReviewPage'
 import { DashboardPage }     from './pages/DashboardPage'
 import { OnboardPage }       from './pages/OnboardPage'
+import { StagingPage }       from './pages/StagingPage'
 import { GreetingPage }      from './pages/GreetingPage'
 import { ApprovalsPage }     from './pages/ApprovalsPage'
 import { PlaygroundPage }    from './pages/PlaygroundPage'
@@ -68,6 +69,7 @@ export default function App() {
         {/* Internal owner dashboard (the original dashboard now lives at /owner). */}
         <Route path="owner"            element={<DashboardPage />} />
         <Route path="onboard"          element={<OnboardPage />} />
+        <Route path="staging"          element={<StagingPage />} />
 
         {/* Settings — the account section: AI & keys, Portfolio, Billing, Approvals. */}
         <Route path="settings" element={<SettingsLayout />}>

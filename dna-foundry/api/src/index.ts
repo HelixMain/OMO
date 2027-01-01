@@ -78,6 +78,13 @@ import {
 } from "./services/directory";
 import { DirectoryReadCache, WindowLimiter, directoryPublicHeaders } from "./services/directoryGuard";
 import {
+  approveStagingEntry,
+  createStagingEntry,
+  deleteStagingEntry,
+  listStagingQueue,
+  updateStagingPipeline,
+} from "./services/staging";
+import {
   captureRevision,
   listRevisions,
   listRevertReceipts,
@@ -5164,6 +5171,51 @@ app.post("/directory/listings/demote", { preHandler: [requireAuth, requireDirect
     });
     if (!out.ok) return reply.code(out.status).send({ ok: false, error: out.error, code: out.code });
     return reply.code(200).send({ ok: true, removed: out.removed, receipt: out.receipt });
+  },
+);
+
+// Owner staging queue: extraction jobs land unlisted; Approve connects to
+// the public directory (review-approve + publish), Delete archives first.
+app.get("/directory/staging", { preHandler: [requireAuth, requireDirectoryReviewer] },
+  async (_req, reply) => reply.code(200).send({ ok: true, staging: listStagingQueue() }),
+);
+app.post("/directory/staging", { preHandler: [requireAuth, requireDirectoryReviewer] },
+  async (req, reply) => {
+    const out = createStagingEntry(req.body ?? {}, {
+      actor: directoryReviewerLabel(req),
+      publicBaseUrl: publicBaseUrl(req),
+    });
+    if (!out.ok) return reply.code(out.status).send({ ok: false, error: out.error, code: out.code });
+    return reply.code(201).send({ ok: true, entry: out.entry, row: out.row, listed: false });
+  },
+);
+app.patch("/directory/staging/:id/pipeline", { preHandler: [requireAuth, requireDirectoryReviewer] },
+  async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const out = updateStagingPipeline(id, (req.body as any)?.pipeline ?? req.body ?? {});
+    if (!out.ok) return reply.code(out.status).send({ ok: false, error: out.error, code: out.code });
+    return reply.code(200).send({ ok: true, entry: out.entry, row: out.row });
+  },
+);
+app.post("/directory/staging/:id/approve", { preHandler: [requireAuth, requireDirectoryReviewer] },
+  async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const base = publicBaseUrl(req);
+    if (!/^https:\/\/[^\s]+$/.test(base))
+      return reply.code(503).send({ ok: false, error: "public base URL is not configured for listing writes", code: "PUBLIC_BASE_URL_MISSING" });
+    const out = approveStagingEntry(id, { actor: directoryReviewerLabel(req), baseUrl: base });
+    if (!out.ok) return reply.code(out.status).send({ ok: false, error: out.error, code: out.code });
+    return reply.code(out.already_listed ? 200 : 201).send({
+      ok: true, entry: out.entry, listing: out.listing, already_listed: out.already_listed, listed: true,
+    });
+  },
+);
+app.delete("/directory/staging/:id", { preHandler: [requireAuth, requireDirectoryReviewer] },
+  async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const out = deleteStagingEntry(id, { actor: directoryReviewerLabel(req) });
+    if (!out.ok) return reply.code(out.status).send({ ok: false, error: out.error, code: out.code });
+    return reply.code(200).send({ ok: true, archived: true, submission_id: out.submission_id });
   },
 );
 
