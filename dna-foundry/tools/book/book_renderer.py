@@ -57,6 +57,49 @@ def render_book(card: dict, slug: str, claims: dict | None = None, private: bool
     doors_html = "<ul>" + "".join(
         f'<li><a href="{esc(u)}">{esc(label)}</a></li>' for label, u in doors) + "</ul>"
 
+    # Rich-claims evidence layer: public book consumes ONLY
+    # public-eligible claims (confidence >=0.70, not inferred);
+    # conf<0.70 claims are owner-confirm/private, never public.
+    cl_all = (claims or {}).get("claims") or []
+    def _public_claim(c):
+        return (float(c.get("confidence", 0)) >= 0.70
+                and c.get("status") != "inferred"
+                and c.get("visibility", "public-eligible") != "confirm")
+    cl_pub = [c for c in cl_all if _public_claim(c)]
+    def _claim_values(field, limit=24):
+        vals = []
+        for c in cl_pub:
+            if c.get("field") != field:
+                continue
+            v = c.get("value")
+            if isinstance(v, dict):
+                v = v.get("name") or v.get("alt") or v.get("hreflang") or ""
+            if v and str(v) not in vals:
+                vals.append(str(v))
+            if len(vals) >= limit:
+                break
+        return vals
+    rich_pages = []
+    if cl_pub:
+        story = _claim_values("identity.description", 6)
+        if story:
+            rich_pages.append(_page("Our story",
+                "".join(f"<p>{esc(v)}</p>" for v in story)))
+        offer_names = _claim_values("offers.items", 30)
+        if offer_names:
+            rich_pages.append(_page("Experiences & offers",
+                "<ul>" + "".join(f"<li>{esc(v)}</li>" for v in offer_names) + "</ul>"))
+        gallery = _claim_values("visual.image_alt", 30)
+        if gallery:
+            rich_pages.append(_page("Gallery",
+                "<ul>" + "".join(f"<li>{esc(v)}</li>" for v in gallery) + "</ul>"))
+        langs = sorted(set(_claim_values("identity.language_alternates", 20)))
+        knows = _claim_values("brand.knows_about", 20)
+        if langs or knows:
+            rich_pages.append(_page("Good to know", _kv([
+                ("Languages", ", ".join(langs) if langs else None),
+                ("Known for", ", ".join(knows) if knows else None)])))
+
     pages = [
         _page(name, f'<p class="cat">{esc(ident.get("category",""))}</p>'
                     f'<p>{esc(ident.get("description",""))}</p>', "cover"),
@@ -67,17 +110,21 @@ def render_book(card: dict, slug: str, claims: dict | None = None, private: bool
         _page("Offers & services", offers_html),
         _page("Review scorecard", score_html),
         _page("Open doors", doors_html + f'<p class="npub">{esc(npub)}</p>'),
+        *rich_pages,
         _page("Business card", _kv([("Card version", card.get("version")),
                                     ("Card hash", card.get("hash")),
                                     ("Status", card.get("status"))])),
     ]
     if private:
-        cl = (claims or {}).get("claims") or []
+        cl = cl_all
         by_field = {}
         for c in cl: by_field[c.get("field", "?")] = by_field.get(c.get("field", "?"), 0) + 1
+        low = [c for c in cl if not _public_claim(c)]
         pages.append(_page("Private: claims provenance",
                            _kv(sorted(by_field.items())) +
-                           f"<p>{len(cl)} claims. Private book — never publish.</p>", "private"))
+                           f"<p>{len(cl)} claims ({len(cl_pub)} public-eligible, "
+                           f"{len(low)} owner-confirm/private conf&lt;0.70). "
+                           f"Private book — never publish.</p>", "private"))
     contents = "".join(f'<li>{esc(p.split(chr(34))[3])}</li>' for p in pages)
     tpl = (HERE / "book-template.html").read_text()
     return (tpl.replace("{{TITLE}}", esc(name)).replace("{{CSS_VARS}}", css_vars)

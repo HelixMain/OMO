@@ -13,7 +13,9 @@ from lane_agents import PROFILES, run_lane, run_swarm  # noqa: E402
 def test_profiles_complete():
     ready = {n for n, p in PROFILES.items() if p["status"] == "ready"}
     assert ready == {"crawl4ai", "playwright", "scrapy", "trafilatura",
-                     "docling", "paddleocr", "tesseract", "openbrand"}
+                     "docling", "paddleocr", "tesseract", "openbrand",
+                     "rich-claims"}
+    assert len(PROFILES) == 16  # rich-claims is the 16th registered lane
     for name in ("firecrawl", "apify", "gosom-maps"):
         assert PROFILES[name]["status"] == "blocked" and PROFILES[name]["reason"]
     for name in ("agent-reach", "botasaurus", "moltskin"):
@@ -40,6 +42,12 @@ def test_orchestrator_dedupe_and_report(tmp_path, monkeypatch):
             return {"lane": lane, "ok": True, "url": url, "findings": [
                 {"path": "visual", "value": {"palette_hints": ["#123456"]},
                  "confidence": 0.5, "source_text": "color #123456"}]}
+        if lane == "rich-claims":
+            return {"lane": lane, "ok": True, "url": url,
+                    "claims": [{"field": "brand.headings", "confidence": 0.65,
+                                "status": "draft", "source_url": url,
+                                "visibility": "confirm"}],
+                    "summary": {"total": 1}, "crawl": {"pages_crawled": 3}}
         if lane == "trafilatura":
             return {"lane": lane, "ok": True, "url": url,
                     "text": "Main text only, cleaner than rendered page body here."}
@@ -58,3 +66,5 @@ def test_orchestrator_dedupe_and_report(tmp_path, monkeypatch):
     rep = out["lane_report"]
     assert rep["scrapy"]["errors"] and rep["firecrawl"]["status"] == "blocked"
     assert rep["openbrand"]["findings"] == 1
+    assert len(out["claims"]) == 1 and rep["rich-claims"]["findings"] == 1
+    assert out["claims"][0]["visibility"] == "confirm"  # never field-merged

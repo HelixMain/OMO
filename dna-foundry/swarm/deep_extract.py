@@ -35,6 +35,8 @@ def _summary(result, path):
             "fields": len(result.get("fields") or {}),
             "ungrounded_dropped": len(result.get("ungrounded") or []),
             "confirm_queue": len(result.get("owner_confirm_queue") or []),
+            "claims": len(result.get("claims") or []),
+            "claims_summary": result.get("claims_summary") or {},
             "errors": (result.get("errors") or [])[:5]}
 
 def _write(result, out):
@@ -54,15 +56,21 @@ def mode_fetch(args):
     errors = list(derr)
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     swarm = run_swarm(args.url, targets, workdir=out) if targets else {
-        "pages": [], "findings": [], "lane_report": {}}
+        "pages": [], "findings": [], "claims": [], "claims_summary": {},
+        "claims_meta": {}, "lane_report": {}}
     pages = swarm["pages"]
     path = out / "pages.json"
     path.write_text(json.dumps({"source_url": args.url, "pages": pages,
                                 "findings": swarm["findings"],
+                                "claims": swarm.get("claims", []),
+                                "claims_summary": swarm.get("claims_summary", {}),
+                                "claims_meta": swarm.get("claims_meta", {}),
                                 "lane_report": swarm["lane_report"],
                                 "errors": errors}, indent=2))
     print(json.dumps({"ok": bool(pages), "path": str(path),
                       "pages": len(pages),
+                      "claims": len(swarm.get("claims", [])),
+                      "claims_summary": swarm.get("claims_summary", {}),
                       "lanes": sorted({p["lane"] for p in pages}),
                       "lane_report": swarm["lane_report"],
                       "errors": errors[:5]}))
@@ -97,13 +105,23 @@ def mode_merge(args):
             "extractor_agent": EXTRACTOR_AGENT,
             "classification": rec["classification"],
             "grounded": rec["grounded"], "conflict": rec["conflict"]}
+    claims = [c for c in data.get("claims", []) if isinstance(c, dict)]
     result = {"card": card, "fields": fields, "ungrounded": ungrounded,
+              # Evidence layer beneath CARD fields: deterministic claims,
+              # conf<0.70 confirm/private, never public, never field-merged.
+              "claims": claims,
+              "claims_summary": data.get("claims_summary", {}),
+              "claims_meta": data.get("claims_meta", {}),
+              "claims_confirm": [c for c in claims
+                                 if float(c.get("confidence", 0)) < 0.70
+                                 or c.get("status") == "inferred"],
               "owner_confirm_queue": queue,
               "public_view": project_public(fields),
               "stages": [{"stage": "fetch", "lanes": sorted({p.get("lane","?") for p in data.get("pages",[])})},
                          {"stage": "schema-extract", "pages": len(raw)},
                          {"stage": "classify", "fields": len(fields),
-                          "ungrounded_dropped": len(ungrounded)}],
+                          "ungrounded_dropped": len(ungrounded)},
+                         {"stage": "rich-claims", "claims": len(claims)}],
               "errors": data.get("errors", []),
               "lane_report": data.get("lane_report", {}),
               "source_url": data.get("source_url")}

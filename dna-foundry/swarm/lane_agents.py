@@ -60,6 +60,9 @@ PROFILES: dict[str, dict] = {
                     "input": "image url", "output": "OCR text (fallback)"},
     "openbrand":   {"kind": "brand", "status": "ready", "python": LANES_PY,
                     "input": "html file", "output": "visual finding (palette hints, inferred)"},
+    "rich-claims": {"kind": "claims", "status": "ready", "python": SWARM_PY,
+                    "input": "seed url (own-site crawl, page cap 40)",
+                    "output": "deterministic claims evidence layer beneath CARD fields; conf<0.70 confirm/private"},
     "pomelli":     {"kind": "importer", "status": "ready-manual", "python": SWARM_PY,
                     "input": "export file (owner-supplied)", "output": "inferred findings, conf<=0.69"},
     "firecrawl":   {"kind": "fetcher", "status": "blocked",
@@ -139,6 +142,9 @@ def run_lane(lane: str, url: str, html_file: str = "") -> dict:
                     "source_text": html[:200000],
                 })
             return {"lane": lane, "ok": bool(findings), "url": url, "findings": findings}
+        if lane == "rich-claims":
+            from rich_claims import run_rich_claims
+            return run_rich_claims(url)
         if lane == "docling":
             from pipeline import DoclingParser
             text = DoclingParser().parse(FetchedDocument(url, ""))
@@ -198,6 +204,9 @@ def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
         for name, p in PROFILES.items()
     }
     jobs: list[tuple[str, str, str]] = []  # lane, url, html_file
+    # Rich-claims lane crawls the whole own site itself (cap 40, claim
+    # lane only; schema page cap unchanged) in parallel with fetchers.
+    jobs.append(("rich-claims", start_url, ""))
     for t in targets:
         jobs.append(("crawl4ai", t, ""))
     for t in targets[:4]:
@@ -213,7 +222,8 @@ def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
 
     results: list[dict] = []
     with ThreadPoolExecutor(max_workers=6) as pool:
-        futs = {pool.submit(_spawn, lane, url, hf): (lane, url)
+        futs = {pool.submit(_spawn, lane, url, hf,
+                            300 if lane == "rich-claims" else 120): (lane, url)
                 for lane, url, hf in jobs}
         for fut in as_completed(futs):
             lane, url = futs[fut]
@@ -266,9 +276,23 @@ def run_swarm(start_url: str, targets: list[str], *, workdir: Path,
                              "lane": res["lane"], "lanes": [res["lane"]]}
         report[res["lane"]]["pages"] += 1
     pages = list(pages_by_key.values())[:max_pages]
+    # Claims evidence layer: beneath CARD fields, never merged into them.
+    claims_res = next((r for r in results if r.get("lane") == "rich-claims"
+                       and r.get("ok")), None)
+    claims = (claims_res or {}).get("claims") or []
+    claims_summary = (claims_res or {}).get("summary") or {}
+    if claims:
+        report["rich-claims"]["findings"] = len(claims)
+        report["rich-claims"]["pages"] = (claims_res.get("crawl") or {}).get(
+            "pages_crawled", 0)
     for rep in report.values():
         rep["errors"] = rep["errors"][:3]
-    return {"pages": pages, "findings": findings, "lane_report": report}
+    return {"pages": pages, "findings": findings, "claims": claims,
+            "claims_summary": claims_summary,
+            "claims_meta": {k: (claims_res or {}).get(k) for k in
+                            ("conflicts", "nulls", "owner_questions",
+                             "crawl", "raw_claims", "deduped")},
+            "lane_report": report}
 
 
 def main() -> int:
