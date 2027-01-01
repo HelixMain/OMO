@@ -12,6 +12,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import Fastify from "fastify";
 import { extractor } from "./services/extractor";
+import { deepExtract } from "./services/swarmExtract";
 import {
   loadSettings, saveSettings, getSettings, publicSettings, PROVIDERS, collectKeyRefs, validateVoiceSettings,
   loadAllCompanyAi, saveCompanyAi, publicCompanyAi, getCompanyAi,
@@ -1406,7 +1407,12 @@ app.post("/extract", { preHandler: requireAuth }, async (req, reply) => {
   }
 
   try {
-    const card = await extractor.extractCard({ url: body.url, orgId: target });
+    // Deep lane first: swarm Crawl4AI-rendered fetch + grounded merge.
+    // Shallow extractor remains the fallback when deep yields no grounded card.
+    const deep = await deepExtract(extractor.normalizeUrl(body.url), target).catch(() => null);
+    const card: any = deep
+      ? { ...deep.card, extraction_meta: deep.meta }
+      : await extractor.extractCard({ url: body.url, orgId: target });
     // A fallback card means the crawl/LLM produced nothing — never charge for that.
     const failed =
       typeof card.identity?.elevatorPitch === "string" &&

@@ -176,8 +176,15 @@ class FetcherUnavailable(RuntimeError):
 
 
 class Crawl4AIFetcher:
-    """Default local fetcher. Uses Crawl4AI when installed, else stdlib HTTP."""
+    """Default local fetcher. Uses Crawl4AI when installed, else stdlib HTTP.
+
+    The returned document records which lane actually ran
+    (crawl4ai-rendered vs stdlib-fallback) — never silently claim
+    JS rendering that did not happen. HELIX_CRAWL4AI_STRICT=1 disables the
+    stdlib fallback (fail closed instead).
+    """
     name = "crawl4ai"
+    last_lane = "unrun"
 
     def fetch(self, url: str, fixtures: dict[str, str] | None = None) -> FetchedDocument:
         if fixtures is not None and url in fixtures:
@@ -197,21 +204,25 @@ class Crawl4AIFetcher:
 
             body = asyncio.run(_go())
             if body:
-                return FetchedDocument(url, str(body), "text/html", self.name)
+                self.last_lane = "crawl4ai-rendered"
+                return FetchedDocument(url, str(body), "text/html", self.last_lane)
         except Exception:
+            if os.environ.get("HELIX_CRAWL4AI_STRICT") == "1":
+                raise FetcherUnavailable(f"crawl4ai render failed for {url} (strict mode)")
             # Local stdlib fetch is the zero-dependency fallback. It never
             # calls a paid vendor API and fails closed when HTTP fails.
             pass
         try:
             req = urllib.request.Request(
-                url, headers={"User-Agent": "HelixMain-Extractor/1.0"}
+                url, headers={"User-Agent": "NostLink-Extractor/1.0"}
             )
             with urllib.request.urlopen(req, timeout=15) as resp:
                 charset = resp.headers.get_content_charset() or "utf-8"
                 raw = resp.read()
                 ctype = resp.headers.get_content_type() or "text/html"
+            self.last_lane = "stdlib-fallback"
             return FetchedDocument(
-                url, raw.decode(charset, errors="replace"), ctype, self.name
+                url, raw.decode(charset, errors="replace"), ctype, self.last_lane
             )
         except Exception as exc:
             raise FetcherUnavailable(f"crawl4ai/local fetch failed for {url}: {exc}") from exc
@@ -736,6 +747,7 @@ class ExtractionPipeline:
         errors.extend(fetch_errors)
         stages.append({"stage": "fetch", "ok": bool(fetched),
                        "adapter": getattr(self.fetcher, "name", type(self.fetcher).__name__),
+                       "lanes": sorted({getattr(d, "source", "?") for d in fetched}),
                        "count": len(fetched), "errors": fetch_errors})
         if not fetched:
             return self._empty_result(url, org_id, now, stages, errors)
